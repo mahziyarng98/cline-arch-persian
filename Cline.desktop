@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cline (Persian font support)
+Comment=Cline AI coding agent with a scoped Persian font fallback
+Categories=Development;
+Exec=cline-persian
+Icon=cline-app
+StartupWMClass=cline-app
+Terminal=false

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Scope the Fontconfig override to this process and its children.
+export FONTCONFIG_FILE=/usr/share/cline-persian/fonts.conf
+exec /usr/bin/cline-app "$@"

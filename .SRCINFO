@@ -1,0 +1,33 @@
+pkgbase = cline-desktop-persian-bin
+	pkgdesc = Cline desktop with an application-scoped Persian font fallback
+	pkgver = 0.0.51
+	pkgrel = 1
+	url = https://github.com/mahziyarng98/cline-arch-persian
+	arch = x86_64
+	license = Apache-2.0
+	license = MIT
+	depends = gtk3
+	depends = libayatana-appindicator
+	depends = webkit2gtk-4.1
+	depends = fontconfig
+	depends = vazirmatn-fonts
+	provides = cline=0.0.51
+	provides = cline-desktop
+	conflicts = cline
+	conflicts = cline-desktop
+	conflicts = cline-desktop-bin
+	noextract = Cline_0.0.51_amd64.deb
+	options = !strip
+	options = !debug
+	source = https://github.com/cline/cline/releases/download/desktop-v0.0.51/Cline_0.0.51_amd64.deb
+	source = fonts.conf
+	source = cline-persian
+	source = Cline.desktop
+	source = LICENSE
+	sha256sums = f7d9e7043a6d87db491922475edc88ccdc15ecf19c8a65e990abcd40885629da
+	sha256sums = 14afa6d24e41217589362fdd215d588e877b2a1f05f30b55427d18bfd2fac97f
+	sha256sums = a5f5954fdf747dcd7e0acf8245b138165775ec9ce8ab3050f0771a0c0660d684
+	sha256sums = 5c7b10116a06671cd5df387a4a3b7be2cf099cdb9833142c946b8f88781bf5ab
+	sha256sums = 10ed667d124dba2db271ae7ad7875b047733e5b6ed32508efebdd24459cc726e
+
+pkgname = cline-desktop-persian-bin

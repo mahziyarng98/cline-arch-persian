@@ -1,0 +1,372 @@
+diff --git a/apps/examples/desktop-app/package.json b/apps/examples/desktop-app/package.json
+index 2269f5b..065e55f 100644
+--- a/apps/examples/desktop-app/package.json
++++ b/apps/examples/desktop-app/package.json
+@@ -29,7 +29,7 @@
+ 		"pretypecheck": "bun run build:ui",
+ 		"typecheck": "tsc -p tsconfig.dev.json --noEmit",
+ 		"pretest:chat-ui": "bun run build:ui",
+-		"test:chat-ui": "vitest run webview/hooks/use-artifact-resource.test.tsx webview/components/views/chat/changes-panel.test.tsx webview/components/views/chat/chat-messages.test.tsx webview/components/views/chat/messages webview/components/ui/markdown.test.tsx webview/components/ui/markdown.interactions.test.tsx --config vitest.config.ts",
++		"test:chat-ui": "vitest run webview/hooks/use-artifact-resource.test.tsx webview/components/views/chat/changes-panel.test.tsx webview/components/views/chat/chat-messages.test.tsx webview/components/views/chat/messages webview/components/ui/markdown.test.tsx webview/components/ui/markdown-text-direction.test.ts webview/components/ui/markdown.interactions.test.tsx --config vitest.config.ts",
+ 		"pretest:settings-ui": "bun run build:ui",
+ 		"test:settings-ui": "vitest run webview/components/views/settings webview/components/ui/switch-integration.test.tsx webview/components/quit-hold-handler.test.tsx webview/lib/keybindings.test.ts --config vitest.config.ts",
+ 		"test:sidecar": "vitest run sidecar scripts/telemetry-define-args.test.ts webview/hooks/chat-session/helpers.test.ts webview/hooks/use-chat-session.test.tsx webview/hooks/use-session-history.test.tsx webview/hooks/use-prompt-draft.test.tsx webview/lib/changelog.test.ts webview/lib/cloud-repositories.test.ts webview/lib/cloud-session-error.test.ts webview/lib/model-selection.test.ts webview/lib/composer-tokens.test.ts webview/lib/local-environment-selection.test.ts webview/lib/image-attachments.test.ts webview/lib/local-models.test.ts webview/lib/session-status.test.ts webview/lib/session-changes.test.tsx webview/lib/whats-new.test.ts webview/lib/workspace-paths.test.ts webview/lib/workspace-panel.test.ts webview/components/agent-sidebar.test.tsx webview/components/hub-startup-screen.test.tsx webview/hooks/use-hub-startup.test.tsx webview/hooks/use-remote-environment-bootstrap.test.tsx webview/components/views/chat/chat-input-bar.test.tsx webview/components/views/chat/chat-messages.test.tsx webview/components/views/chat/environment-selector.test.tsx webview/components/views/chat/project-files-panel.test.tsx webview/components/views/chat/highlighted-code.test.tsx webview/components/views/chat/file-icons.test.tsx webview/components/views/chat/welcome-chat.test.tsx webview/components/views/chat/welcome-workspace-controls.test.tsx webview/components/views/sessions/sessions-view.test.tsx webview/components/views/settings/settings-view.test.tsx webview/lib/cloud-handoff.test.ts webview/lib/cloud-handoff-lifecycle.test.ts webview/lib/cloud-handoff-ui-state.test.ts webview/lib/desktop-app-state.test.ts webview/components/views/chat/cloud-handoff.test.tsx --config vitest.config.ts",
+diff --git a/apps/examples/desktop-app/webview/components/ui/markdown-text-direction.test.ts b/apps/examples/desktop-app/webview/components/ui/markdown-text-direction.test.ts
+new file mode 100644
+index 0000000..bfcd1d6
+--- /dev/null
++++ b/apps/examples/desktop-app/webview/components/ui/markdown-text-direction.test.ts
+@@ -0,0 +1,94 @@
++import { describe, expect, test } from "vitest";
++import { remarkMarkdownTextDirection } from "./markdown-text-direction";
++
++type TestNode = {
++	type: string;
++	value?: string;
++	children?: TestNode[];
++	data?: Record<string, unknown>;
++};
++
++function transform(tree: TestNode): void {
++	remarkMarkdownTextDirection()(tree);
++}
++
++function direction(node: TestNode): string | undefined {
++	const properties = node.data?.hProperties;
++	return properties && typeof properties === "object"
++		? (properties as Record<string, string>).dir
++		: undefined;
++}
++
++describe("remarkMarkdownTextDirection", () => {
++	test("chooses direction per prose block and ignores inline code", () => {
++		const persian: TestNode = {
++			type: "paragraph",
++			children: [
++				{ type: "text", value: "React یک کتابخانهٔ محبوب است و " },
++				{ type: "inlineCode", value: "text-align: center" },
++				{ type: "text", value: " برای متن فارسی مناسب نیست." },
++			],
++		};
++		const english: TestNode = {
++			type: "paragraph",
++			children: [{ type: "text", value: "Keep ordinary English LTR." }],
++		};
++		const tree: TestNode = {
++			type: "root",
++			children: [persian, english],
++		};
++
++		transform(tree);
++
++		expect(direction(persian)).toBe("rtl");
++		expect(direction(persian.children?.[1] as TestNode)).toBe("ltr");
++		expect(direction(english)).toBe("ltr");
++		expect(persian.children?.[0]?.value).toBe("React یک کتابخانهٔ محبوب است و ");
++	});
++
++	test("keeps fenced code LTR and resolves headings, list items, and links", () => {
++		const heading: TestNode = {
++			type: "heading",
++			children: [{ type: "text", value: "سلام به Cline" }],
++		};
++		const listItem: TestNode = {
++			type: "listItem",
++			children: [
++				{
++					type: "paragraph",
++					children: [
++						{ type: "text", value: "اجرای " },
++						{ type: "inlineCode", value: "npm run build" },
++					],
++				},
++			],
++		};
++		const link: TestNode = {
++			type: "link",
++			children: [{ type: "text", value: "صفحهٔ مستندات" }],
++		};
++		const code: TestNode = { type: "code", value: "const text = 'سلام';" };
++		const tree: TestNode = {
++			type: "root",
++			children: [heading, listItem, link, code],
++		};
++
++		transform(tree);
++
++		expect(direction(heading)).toBe("rtl");
++		expect(direction(listItem)).toBe("rtl");
++		expect(direction(link)).toBe("rtl");
++		expect(direction(code)).toBe("ltr");
++	});
++
++	test("uses the first strong letter only for a balanced block", () => {
++		const block: TestNode = {
++			type: "paragraph",
++			children: [{ type: "text", value: "ABCD سلام" }],
++		};
++
++		transform(block);
++
++		expect(direction(block)).toBe("ltr");
++	});
++});
+diff --git a/apps/examples/desktop-app/webview/components/ui/markdown-text-direction.ts b/apps/examples/desktop-app/webview/components/ui/markdown-text-direction.ts
+new file mode 100644
+index 0000000..ab824e0
+--- /dev/null
++++ b/apps/examples/desktop-app/webview/components/ui/markdown-text-direction.ts
+@@ -0,0 +1,94 @@
++type MarkdownNode = {
++	type: string;
++	value?: string;
++	alt?: string;
++	children?: MarkdownNode[];
++	data?: Record<string, unknown>;
++};
++
++type DirectionCounts = {
++	first: "ltr" | "rtl" | null;
++	ltr: number;
++	rtl: number;
++};
++
++const RTL_SCRIPTS =
++	/[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
++const LETTER = /\p{Letter}/u;
++
++const BLOCK_NODES = new Set([
++	"blockquote",
++	"heading",
++	"list",
++	"listItem",
++	"paragraph",
++	"table",
++	"tableCell",
++]);
++
++const OPAQUE_NODES = new Set(["code", "definition", "html", "inlineCode"]);
++
++function addText(counts: DirectionCounts, text: string): void {
++	for (const character of text) {
++		if (!LETTER.test(character)) continue;
++		const direction = RTL_SCRIPTS.test(character) ? "rtl" : "ltr";
++		counts.first ??= direction;
++		counts[direction] += 1;
++	}
++}
++
++function countText(node: MarkdownNode, counts: DirectionCounts): void {
++	if (OPAQUE_NODES.has(node.type)) return;
++	if (node.type === "text") {
++		addText(counts, node.value ?? "");
++		return;
++	}
++	if (node.type === "image") addText(counts, node.alt ?? "");
++	for (const child of node.children ?? []) countText(child, counts);
++}
++
++function directionOf(node: MarkdownNode): "ltr" | "rtl" | null {
++	const counts: DirectionCounts = { first: null, ltr: 0, rtl: 0 };
++	countText(node, counts);
++	if (counts.ltr === 0 && counts.rtl === 0) return null;
++	if (counts.ltr === counts.rtl) return counts.first;
++	return counts.rtl > counts.ltr ? "rtl" : "ltr";
++}
++
++function setDirection(node: MarkdownNode, direction: "ltr" | "rtl"): void {
++	const data = node.data ?? {};
++	const existingProperties = data.hProperties;
++	const hProperties =
++		existingProperties && typeof existingProperties === "object"
++			? (existingProperties as Record<string, unknown>)
++			: {};
++	node.data = { ...data, hProperties: { ...hProperties, dir: direction } };
++}
++
++/**
++ * Resolve text direction for each Markdown block instead of letting one
++ * first-strong character set the direction for the whole streamed message.
++ * Inline and fenced code are always isolated LTR; they do not affect the
++ * direction chosen for the surrounding prose.
++ */
++export function remarkMarkdownTextDirection() {
++	return (tree: MarkdownNode) => {
++		const walk = (node: MarkdownNode) => {
++			if (OPAQUE_NODES.has(node.type)) {
++				if (node.type === "code" || node.type === "inlineCode") {
++					setDirection(node, "ltr");
++				}
++				return;
++			}
++
++			if (BLOCK_NODES.has(node.type) || node.type === "link") {
++				const direction = directionOf(node);
++				if (direction) setDirection(node, direction);
++			}
++
++			for (const child of node.children ?? []) walk(child);
++		};
++
++		walk(tree);
++	};
++}
+diff --git a/apps/examples/desktop-app/webview/components/ui/markdown.test.tsx b/apps/examples/desktop-app/webview/components/ui/markdown.test.tsx
+index b248408..df8110f 100644
+--- a/apps/examples/desktop-app/webview/components/ui/markdown.test.tsx
++++ b/apps/examples/desktop-app/webview/components/ui/markdown.test.tsx
+@@ -33,6 +33,59 @@ const ready = true;
+ 		expect(html).not.toContain("<img");
+ 	});
+ 
++	test("preserves static mixed Persian prose and code direction", () => {
++		const html = renderToStaticMarkup(
++			<MemoizedMarkdown
++				content={[
++					"React یک کتابخانهٔ جاوااسکریپت محبوب است و `text-align: center` برای فارسی مناسب نیست.",
++					"",
++					"This paragraph stays in ordinary English and LTR.",
++					"",
++					"```ts",
++					'const greeting = "سلام";',
++					"```",
++				].join("\n")}
++			/>,
++		);
++
++		expect(html).toMatch(/<p[^>]*dir="rtl"/);
++		expect(html).toMatch(/<p[^>]*dir="ltr"/);
++		expect(html).toContain('data-streamdown="inline-code"');
++		expect(html).toContain("text-align: center");
++		expect(html).toContain('data-streamdown="code-block"');
++		expect(html).toContain('dir="ltr"');
++		expect(html).toContain("const greeting = &quot;سلام&quot;;");
++	});
++
++	test("resolves nested list and table direction while streaming", () => {
++		const html = renderToStaticMarkup(
++			<MemoizedMarkdown
++				content={[
++					"- React برای نمایش متن فارسی در این مورد نیاز به جهت درست دارد و این یک جملهٔ طولانی فارسی است.",
++					"- This English list item must remain left to right.",
++					"- اجرای دستور `npm run build` برای ساخت برنامه و بررسی نتیجهٔ درست ضروری است.",
++					"",
++					"| عنوان فارسی | English title |",
++					"| --- | --- |",
++					"| توضیح کوتاه فارسی | English cell |",
++					"",
++				].join("\n")}
++				streaming
++			/>,
++		);
++
++		const listItems = html.match(/<li\b[^>]*>/g) ?? [];
++		expect(listItems).toHaveLength(3);
++		expect(listItems[0]).toContain('dir="rtl"');
++		expect(listItems[1]).toContain('dir="ltr"');
++		expect(listItems[2]).toContain('dir="rtl"');
++		expect(
++			[...html.matchAll(/<t[hd]\b[^>]*dir="(rtl|ltr)"/g)].map(
++				(match) => match[1],
++			),
++		).toEqual(["rtl", "ltr", "rtl", "ltr"]);
++	});
++
+ 	test("renders app-local images", () => {
+ 		const html = renderToStaticMarkup(
+ 			<MemoizedMarkdown
+diff --git a/apps/examples/desktop-app/webview/components/ui/markdown.tsx b/apps/examples/desktop-app/webview/components/ui/markdown.tsx
+index 182cae5..dde3ee5 100644
+--- a/apps/examples/desktop-app/webview/components/ui/markdown.tsx
++++ b/apps/examples/desktop-app/webview/components/ui/markdown.tsx
+@@ -34,6 +34,7 @@ import {
+ 	AlertDialogTitle,
+ } from "./alert-dialog";
+ import { CHIP_TOKEN_TAG, remarkChipTokens } from "./markdown-chip-tokens";
++import { remarkMarkdownTextDirection } from "./markdown-text-direction";
+ 
+ /**
+  * Mermaid is an owned block, not Streamdown's built-in: Streamdown consults
+@@ -401,16 +402,18 @@ export const MemoizedMarkdown = memo(
+ 			recordDiagramLinkPress,
+ 			setPendingUrl,
+ 		} = useDiagramLinkTarget();
+-		const remarkPlugins = useMemo(
+-			() =>
+-				chipTokens?.size
+-					? [
+-							...Object.values(defaultRemarkPlugins),
+-							[remarkChipTokens, { tokens: [...chipTokens] }],
+-						]
+-					: undefined,
+-			[chipTokens],
+-		);
++		const remarkPlugins = useMemo(() => {
++			// Streamdown handles nested direction in static mode, but streamed
++			// lists and tables otherwise inherit one direction for the whole block.
++			if (!streaming && !chipTokens?.size) return undefined;
++			return [
++				...Object.values(defaultRemarkPlugins),
++				...(chipTokens?.size
++					? [[remarkChipTokens, { tokens: [...chipTokens] }]]
++					: []),
++				...(streaming ? [remarkMarkdownTextDirection] : []),
++			];
++		}, [chipTokens, streaming]);
+ 
+ 		return (
+ 			// `contents` keeps the wrapper out of layout while still receiving
+@@ -423,9 +426,11 @@ export const MemoizedMarkdown = memo(
+ 				onPointerDownCapture={recordDiagramLinkPress}
+ 			>
+ 				<Streamdown
+-					allowedTags={remarkPlugins ? chipTokenAllowedTags : undefined}
++					allowedTags={chipTokens?.size ? chipTokenAllowedTags : undefined}
+ 					className={cn("cline-markdown", classNames)}
+-					components={remarkPlugins ? chipTokenComponents : markdownComponents}
++					components={
++						chipTokens?.size ? chipTokenComponents : markdownComponents
++					}
+ 					controls={agentMarkdownControls}
+ 					dir="auto"
+ 					isAnimating={streaming}
+diff --git a/sdk/packages/ui/components/markdown.css b/sdk/packages/ui/components/markdown.css
+index cdc5369..073ad03 100644
+--- a/sdk/packages/ui/components/markdown.css
++++ b/sdk/packages/ui/components/markdown.css
+@@ -15,13 +15,21 @@
+ :is(.markdown, .cline-markdown) [data-streamdown="code-block"] {
+ 	margin-block: 1rem;
+ 	border-radius: var(--radius-lg);
++	direction: ltr;
++	text-align: left;
++	unicode-bidi: isolate;
+ }
+ 
+ :is(.markdown, .cline-markdown) [data-streamdown="inline-code"] {
+ 	font-size: 0.9em;
++	direction: ltr;
++	unicode-bidi: isolate;
+ }
+ 
+ :is(.markdown, .cline-markdown) [data-streamdown="code-block"] :is(pre, code) {
++	direction: ltr;
++	text-align: left;
++	unicode-bidi: isolate;
+ 	white-space: pre;
+ 	overflow-wrap: normal;
+ 	word-break: normal;
+@@ -101,6 +109,13 @@
+ 	padding-inline-start: 1.375rem;
+ }
+ 
++/* Direction is resolved per Markdown block. Use logical alignment so RTL
++ * prose starts on the right while Latin prose and inline code stay LTR. */
++:is(.markdown, .cline-markdown)
++	:is(blockquote, h1, h2, h3, h4, h5, h6, li, p, table, td, th)[dir] {
++	text-align: start;
++}
++
+ :is(.markdown, .cline-markdown) li {
+ 	padding-block: 0.125rem;
+ }
