@@ -1,5 +1,7 @@
 # Applying the Markdown direction fix
 
+Upstream review: [cline/cline#16013](https://github.com/cline/cline/pull/16013).
+
 The source patch is `patches/persian-markdown.patch`, prepared against upstream `cline/cline` main commit `fa6a3452b84b64cf6b04c59aebdb42f1386c540a`. It includes the implementation, regression tests, shared Markdown CSS, and the chat test command update. It does not modify the downloaded Debian binary.
 
 To inspect and apply the exact patch to that revision:

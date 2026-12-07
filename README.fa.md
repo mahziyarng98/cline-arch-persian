@@ -1,6 +1,6 @@
 # بهبود فونت فارسی Cline در آرچ لینوکس
 
-[English](README.md) · [مخزن](https://github.com/mahziyarng98/cline-arch-persian) · [شاخهٔ اصلاح کد منبع](https://github.com/mahziyarng98/cline/tree/fix/desktop-persian-markdown)
+[English](README.md) · [درخواست ادغام #16013](https://github.com/cline/cline/pull/16013) · [مخزن](https://github.com/mahziyarng98/cline-arch-persian) · [شاخهٔ اصلاح کد منبع](https://github.com/mahziyarng98/cline/tree/fix/desktop-persian-markdown)
 
 این بسته نسخهٔ رسمی Debian برنامهٔ Cline با شمارهٔ 0.0.51 را برای آرچ بسته‌بندی می‌کند و جایگزینی فونت فارسی را فقط برای همین برنامه فعال می‌کند. این بسته فقط راهکار فونت را دارد. اصلاح جهت بلوک‌های Markdown در شاخهٔ جداگانهٔ کد منبع است و برای استفاده از آن باید Cline دوباره ساخته شود. این پروژه ترجمهٔ کامل رابط کاربری یا کاتالوگ ترجمه نیست.
 

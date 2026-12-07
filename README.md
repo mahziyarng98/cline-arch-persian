@@ -1,6 +1,6 @@
 # Cline Persian font support for Arch Linux
 
-[فارسی](README.fa.md) · [Repository](https://github.com/mahziyarng98/cline-arch-persian) · [Upstream source patch branch](https://github.com/mahziyarng98/cline/tree/fix/desktop-persian-markdown)
+[فارسی](README.fa.md) · [Upstream PR #16013](https://github.com/cline/cline/pull/16013) · [Repository](https://github.com/mahziyarng98/cline-arch-persian) · [Upstream source patch branch](https://github.com/mahziyarng98/cline/tree/fix/desktop-persian-markdown)
 
 This companion package repackages the upstream Cline 0.0.51 x86_64 Debian release for Arch Linux and applies an application-scoped Fontconfig fallback for Persian text. It includes the font workaround only. The separate source patch fixes mixed-language descendants during Markdown streaming and requires rebuilding Cline; this binary package does not include that patch. This is not a translation catalog or full Persian localization.
 
